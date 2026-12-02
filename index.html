@@ -272,7 +272,6 @@
         <div class="glass rounded-2xl max-w-md w-full p-6 relative">
             <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
             <h3 id="authModalTitle" class="text-2xl font-bold text-white mb-2">เข้าสู่ระบบ</h3>
-            <p class="text-slate-400 text-xs mb-6">บัญชีทดสอบ: <b>Ping67</b> (รหัส: 123) หรือแอดมิน <b>admin</b> (รหัส: 123)</p>
             
             <div class="space-y-4">
                 <div>
@@ -283,6 +282,9 @@
                     <label class="block text-sm text-slate-300 mb-1">รหัสผ่าน (Password)</label>
                     <input type="password" id="authPassword" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-cyan-500 focus:outline-none">
                 </div>
+                <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                <input type="checkbox" id="rememberMe"> จำชื่อผู้ใช้และรหัสผ่าน
+            </label>
                 <button onclick="handleAuthSubmit()" id="authSubmitBtn" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2.5 rounded-lg transition">เข้าสู่ระบบ</button>
             </div>
             <div class="mt-4 text-center text-sm text-slate-400">
@@ -496,7 +498,30 @@
 
         const STORAGE_KEY_PRODUCTS = 'gutee_products_v23';
 
-        function initDB() {
+function saveRemember() {
+    try {
+        if (document.getElementById('rememberMe').checked) {
+            localStorage.setItem('gutee_remember', JSON.stringify({
+                u: document.getElementById('authUsername').value,
+                p: document.getElementById('authPassword').value
+            }));
+        } else {
+            localStorage.removeItem('gutee_remember');
+        }
+    } catch (e) {}
+}
+
+function loadRemember() {
+    try {
+        const r = JSON.parse(localStorage.getItem('gutee_remember'));
+        if (r) {
+            document.getElementById('authUsername').value = r.u;
+            document.getElementById('authPassword').value = r.p;
+            document.getElementById('rememberMe').checked = true;
+        }
+    } catch (e) {}
+}
+            function initDB() {
             if (!localStorage.getItem('gutee_users')) {
                 const initialUsers = [
                     { username: 'TEE SHOP', password: '0908002109p._.', role: 'admin', balance: 99999 },
@@ -580,6 +605,7 @@
             isLoginMode = login;
             document.getElementById('authModal').classList.remove('hidden');
             updateAuthModalUI();
+            loadRemember();
         }
         function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
         function toggleAuthMode() { isLoginMode = !isLoginMode; updateAuthModalUI(); }
@@ -591,6 +617,7 @@
         }
 
         function handleAuthSubmit() {
+            saveRemember();
             const u = document.getElementById('authUsername').value.trim();
             const p = document.getElementById('authPassword').value.trim();
             if (!u || !p) return alert('กรุณากรอกข้อมูลให้ครบถ้วน');
@@ -598,7 +625,7 @@
             let users = getUsers();
             if (isLoginMode) {
                 const found = users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
-                if (!found) return alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (ลองใช้ Ping67 / 123)');
+                if (!found) return alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
                 localStorage.setItem('gutee_current_user', found.username);
             } else {
                 if (users.some(x => x.username.toLowerCase() === u.toLowerCase())) return alert('ชื่อผู้ใช้นี้มีคนใช้แล้ว');

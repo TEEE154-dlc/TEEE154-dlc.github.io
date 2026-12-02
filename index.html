@@ -513,10 +513,10 @@
             if (!localStorage.getItem('gutee_topups')) {
                 localStorage.setItem('gutee_topups', JSON.stringify([]));
             }
-            if (!localStorage.getItem('gutee_current_user')) {
-                localStorage.setItem('gutee_current_user', 'Ping67');
+            if (!localStorage.getItem('gutee_topups')) {
+                localStorage.setItem('gutee_topups', JSON.stringify([]));
             }
-        }
+        
 
         function getProducts() { 
             try {
@@ -527,7 +527,7 @@
             }
         }
         function saveProducts(prods) { localStorage.setItem(STORAGE_KEY_PRODUCTS, JSON.stringify(prods)); }
-        function getUsers() { return JSON.parse(localStorage.getItem('gutee_users')) || []; }
+        function getUsers() { return (JSON.parse(localStorage.getItem('gutee_users')) || []).map(u => ({ role: 'user', ...u })); }
         function saveUsers(users) { localStorage.setItem('gutee_users', JSON.stringify(users)); }
         function getCurrentUser() {
             const uname = localStorage.getItem('gutee_current_user');
@@ -541,20 +541,23 @@
         let selectedPayMethod = 'promptpay';
 
         function switchTab(tabName) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById('tab-' + tabName).classList.remove('hidden');
-            if (tabName === 'store') renderProducts();
-            if (tabName === 'history') renderHistory();
-            if (tabName === 'admin') renderAdmin();
-        }
-
-        function updateNavbar() {
+    if (tabName === 'admin' && getCurrentUser()?.role !== 'admin') {
+        return alert('ไม่มีสิทธิ์เข้าถึง');
+    }
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    if (tabName === 'store') renderProducts();
+    if (tabName === 'history') renderHistory();
+    if (tabName === 'admin') renderAdmin();
+}
+        }function updateNavbar() {
             const user = getCurrentUser();
             const authSec = document.getElementById('authSection');
             const adminBtn = document.getElementById('adminNavBtn');
 
             if (user) {
-                adminBtn.classList.remove('hidden');
+                if (user.role === 'admin') adminBtn.classList.remove('hidden');
+                else adminBtn.classList.add('hidden');
                 authSec.innerHTML = `
                     <div class="flex items-center gap-3 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
                         <div class="text-right">
@@ -789,6 +792,7 @@
         }
 
         function adminSetUrl(id) {
+        if (!requireAdmin()) return;
             const products = getProducts();
             const p = products.find(x => x.id === id);
             if (!p) return;
@@ -802,6 +806,12 @@
         }
 
         // --- ADMIN BACKEND FUNCTIONS ---
+                function requireAdmin() {
+            const u = getCurrentUser();
+            if (!u || u.role !== 'admin') { alert('ไม่มีสิทธิ์'); return false; }
+            return true;
+        }
+
         function renderAdmin() {
             const users = getUsers();
             document.getElementById('adminUserTable').innerHTML = users.map(u => `
